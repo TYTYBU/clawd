@@ -1,25 +1,80 @@
-html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: transparent !important;
-    user-select: none;
-    -webkit-app-region: drag;
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent !important;
+  user-select: none;
+  -webkit-user-select: none;
+  /* No CSS drag region — the renderer drags the window manually so the pet still
+     receives hover/mouse events (a drag region swallows them). */
 }
 
 #pet-container {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: transparent !important;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  background: transparent !important;
 }
 
 #pet-container img {
-    width: 128px;
-    height: 128px;
-    image-rendering: pixelated;
+  width: 128px;
+  height: 128px;
+  /* clawd's SVGs are vector pixel-art; let the browser render their crisp edges. */
+  image-rendering: auto;
+  -webkit-user-drag: none;
+  cursor: grab;
+}
+#pet-container.dragging img {
+  cursor: grabbing;
+}
+
+#bubble {
+  position: absolute;
+  /* Sit the bubble high enough to clear the tallest bubble-bearing animations
+     (the typing monitor, notification "!", wizard hat, juggled items), which rise
+     well above clawd's resting head. */
+  bottom: 92px;
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  background: #fffdf9;
+  color: #2a2622;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font: 600 11px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 5;
+}
+#bubble.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+/* Multi-line stats readout shown on hover. Uses `pre` (not `pre-line`) so each
+   line stays intact — an absolutely-positioned bubble at left:50% gets only half
+   the frame as layout width, which would otherwise wrap every line to one word. */
+#bubble.stats {
+  white-space: pre;
+  text-align: center;
+  line-height: 1.45;
+  font-size: 10.5px;
+}
+#bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 6px solid #fffdf9;
 }

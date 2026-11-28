@@ -3,15 +3,11 @@
   "version": "1.0.9",
   "description": "A pixel-art Claude mascot that lives on your desktop",
   "main": "main.js",
-  "bin": {
-    "clawd-desktop": "./bin/claude-pet.js"
-  },
   "files": [
     "main.js",
     "preload.js",
     "renderer/",
-    "assets/",
-    "bin/"
+    "assets/"
   ],
   "scripts": {
     "start": "electron .",

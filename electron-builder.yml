@@ -2,6 +2,11 @@ appId: com.claudepet.app
 productName: ClaudePet
 directories:
   output: dist
+mac:
+  target:
+    - dmg
+    - zip
+  category: public.app-category.developer-tools
 win:
   target: nsis
   icon: assets/tray-icon.ico

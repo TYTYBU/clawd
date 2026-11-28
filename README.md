@@ -21,6 +21,32 @@
 
 ---
 
+> ### 🍎 Fork: macOS support + real Claude Code reactivity
+> This is a personal fork of [KebeliSamet0/clawd](https://github.com/KebeliSamet0/clawd) that adds:
+> - **macOS support** — runs as a menu-bar agent (no Dock icon), floats above fullscreen apps, generated mac tray icon, and a `mac` build target.
+> - **Reacts to real Claude Code activity** — instead of random animations, the pet watches `~/.claude/projects/*.jsonl` and reacts to what Claude Code is actually doing. It parses the transcript tail to tell **whose turn it is** (Claude vs waiting on you), **how deep the thinking is** (`thinkingDurationMs` + pause length), and when a **compaction** happens (`isCompactSummary` / `compact_boundary`).
+> - **Uses the animated SVG set** (40 poses) by default, with the GIFs kept as a fallback (`USE_SVG` in `renderer/avatar.js`).
+>
+> **Moods → animations**
+>
+> | Trigger | Animation |
+> |---|---|
+> | Sleeping (no activity >60s) | `sleeping` |
+> | Idle (Claude's turn finished) | rotates `idle-living`, `idle-look`, `idle-reading`, `idle-doze`, `idle-yawn`, `idle-follow` |
+> | Thinking (Claude owes a reply, short pause) | `working-thinking` — _no bubble; the animation says it_ |
+> | Deep thinking (long pause / large `thinkingDurationMs`) | `working-ultrathink` — _no bubble_ |
+> | Working (writing / running tools) | rotates `working-typing`, `-building`, `-debugger`, `-juggling`, `-conducting`, `-carrying` (+ rare `-wizard`) |
+> | Compaction (session compacted) | `working-sweeping` — "tidying up… 🧹" |
+> | Reactions (one-shot) | `happy` (turn wraps up), `wake` (stirs from sleep), `notification` (new session), `error` + `react-annoyed` (tool error), `react-*` (idle flair) |
+>
+> Run it the same way: `npm install && npm start`. Override the watched path with `CLAUDE_PROJECTS_DIR=/path npm start`. Recursive `fs.watch` works on macOS/Windows; Linux would need a `chokidar` swap in `activity.js`.
+>
+> **Test controls** — open the tray menu → **Test controls…** for a panel that fires each mood/reaction/transition on demand (and pauses the live watcher) so you can check every animation without waiting on real Claude Code activity.
+>
+> The artwork remains **All Rights Reserved** (see `assets/LICENSE-clawd`) — fan-made, personal, non-commercial use only.
+
+---
+
 Clawd is a transparent, frameless, always-on-top desktop companion built with Electron. The pixel-art Claude mascot wanders around your screen, reacts with different animations while you work, and hides in your system tray when not needed. Perfect for fans of Claude Code, Cursor, Codex, and AI-assisted development.
 
 ## Download
