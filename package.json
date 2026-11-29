@@ -1,7 +1,7 @@
 {
-  "name": "clawd-desktop",
+  "name": "@tytybu/clawd-desktop",
   "version": "1.0.9",
-  "description": "A pixel-art Claude mascot that lives on your desktop",
+  "description": "A pixel-art Claude mascot for your desktop (macOS & Windows) that reacts to Claude Code activity",
   "main": "main.js",
   "files": [
     "main.js",
@@ -33,7 +33,10 @@
     "always-on-top",
     "transparent-window"
   ],
-  "author": "KebeliSamet0",
+  "author": "Tian Yu (https://github.com/TYTYBU)",
+  "contributors": [
+    "KebeliSamet0 (https://github.com/KebeliSamet0) — original clawd"
+  ],
   "license": "MIT",
   "devDependencies": {
     "electron": "^30.0.0",
