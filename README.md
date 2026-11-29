@@ -1,4 +1,4 @@
-# Clawd — AI Desktop Pet for Windows
+# Clawd — AI Desktop Pet for macOS & Windows
 
 <p align="center">
   <img src="assets/gif/clawd-typing.gif" width="120" alt="Clawd typing"/>
@@ -8,14 +8,10 @@
   <img src="assets/gif/clawd-sleeping.gif" width="120" alt="Clawd sleeping"/>
 </p>
 
-<p align="center"><b>Clawd</b> is a pixel-art Claude mascot that lives on your Windows desktop — a virtual pet for AI developers.</p>
+<p align="center"><b>Clawd</b> is a pixel-art Claude mascot that lives on your desktop — a virtual pet for AI developers that reacts to what Claude Code is actually doing.</p>
 
 <p align="center">
-  <a href="https://github.com/KebeliSamet0/clawd/releases/latest"><img src="https://img.shields.io/github/v/release/KebeliSamet0/clawd" alt="Latest Release"/></a>
-  <a href="https://www.npmjs.com/package/clawd-desktop"><img src="https://img.shields.io/npm/v/clawd-desktop" alt="npm version"/></a>
-  <a href="https://www.npmjs.com/package/clawd-desktop"><img src="https://img.shields.io/npm/dt/clawd-desktop" alt="npm downloads"/></a>
-  <img src="https://img.shields.io/badge/platform-Windows-blue" alt="Platform: Windows"/>
-  <a href="https://github.com/KebeliSamet0/clawd/stargazers"><img src="https://img.shields.io/github/stars/KebeliSamet0/clawd?style=flat&color=yellow" alt="GitHub Stars"/></a>
+  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-blue" alt="Platform: macOS | Windows"/>
   <img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"/>
 </p>
 
@@ -41,33 +37,38 @@
 >
 > Run it the same way: `npm install && npm start`. Override the watched path with `CLAUDE_PROJECTS_DIR=/path npm start`. Recursive `fs.watch` works on macOS/Windows; Linux would need a `chokidar` swap in `activity.js`.
 >
-> **Test controls** — open the tray menu → **Test controls…** for a panel that fires each mood/reaction/transition on demand (and pauses the live watcher) so you can check every animation without waiting on real Claude Code activity.
+> **Hover for stats** — hover the pet and the bubble shows the active session's state, context size, and last-turn output/thinking tokens (read from the transcript's `usage` blocks — local token accounting, not plan-usage %).
+>
+> **Test controls** — open the tray menu → **Test controls…** for a panel that fires each mood/reaction/transition on demand (and pauses the live watcher) so you can check every animation without waiting on real Claude Code activity. **Restart** in the same menu reloads the app after an update.
 >
 > The artwork remains **All Rights Reserved** (see `assets/LICENSE-clawd`) — fan-made, personal, non-commercial use only.
 
 ---
 
-Clawd is a transparent, frameless, always-on-top desktop companion built with Electron. The pixel-art Claude mascot wanders around your screen, reacts with different animations while you work, and hides in your system tray when not needed. Perfect for fans of Claude Code, Cursor, Codex, and AI-assisted development.
+Clawd is a transparent, frameless, always-on-top desktop companion built with Electron. The pixel-art Claude mascot sits on your screen, animates to match what Claude Code is doing, shows context/token stats when you hover, and tucks away in the menu bar / system tray when not needed. Perfect for fans of Claude Code, Cursor, Codex, and AI-assisted development.
 
-## Download
+## Run from source
 
-Grab the latest `.exe` installer from [**Releases**](../../releases/latest) — no setup required.
-
-Or install globally via npm:
+This fork isn't published to npm or Releases — run it from source:
 
 ```bash
-npm install -g clawd-desktop
-clawd-desktop
+git clone https://github.com/TYTYBU/clawd.git
+cd clawd
+npm install
+npm start
 ```
+
+> Want the original instead? KebeliSamet0's upstream (Windows-focused, random animations, no Claude Code reactivity) is on [npm](https://www.npmjs.com/package/clawd-desktop) (`npm install -g clawd-desktop`) and [Releases](https://github.com/KebeliSamet0/clawd/releases/latest).
 
 ## Features
 
+- **Reacts to Claude Code** — watches your sessions and animates to match: thinking, deep thinking, working, idle, sleeping, plus one-shot reactions for new sessions, tool errors, and compaction (see the fork note above)
+- **Context & token stats on hover** — hover the pet for the active session's state, context size, and last-turn tokens
 - **Transparent & frameless** — only the character is visible, no window chrome
-- **Roams freely** — wanders your screen, bounces off edges
-- **Rich animations** — idle, walking, building, typing, thinking, sleeping, error, happy, juggling, and more
-- **System tray control** — Show / Hide / Quit from the tray icon
-- **Auto-start with Windows** — always there when you open your PC
-- **Lightweight** — built on Electron with vanilla JS, no heavy framework
+- **Menu-bar / tray control** — Show / Hide / Reset position / Test controls / Restart / Quit
+- **Drag to place** — click-drag the pet wherever you want; it stays put
+- **Auto-start at login** — there when you log in
+- **Lightweight** — Electron + vanilla JS, self-animating SVG art (GIF fallback), no heavy framework
 
 ## Screenshots & Animations
 
@@ -75,32 +76,25 @@ clawd-desktop
 |--------|----------|-------|---------|
 | ![typing](assets/gif/clawd-typing.gif) | ![building](assets/gif/clawd-building.gif) | ![happy](assets/gif/clawd-happy.gif) | ![sleeping](assets/gif/clawd-sleeping.gif) |
 
-## Run from Source
-
-```bash
-git clone https://github.com/KebeliSamet0/clawd.git
-cd clawd
-npm install
-npm start
-```
-
-## Build Installer
+## Build
 
 ```bash
 npm run build
-# Output: dist/ClaudePet Setup x.x.x.exe
+# macOS:   dist/ClaudePet-<version>.dmg  (and .zip)
+# Windows: dist/ClaudePet Setup <version>.exe
 ```
 
 ## Stack
 
-- **Electron** — window management, system tray, IPC
-- **Vanilla JS** — animation state machine, motion engine
-- **CSS keyframes** — sprite animations
+- **Electron** — window management, menu-bar / system tray, IPC
+- **Vanilla JS** — mood state machine (`renderer/avatar.js`) + Claude Code transcript watcher (`activity.js`)
+- **Self-animating SVG** — each pose animates via internal CSS `@keyframes`, with the legacy GIFs as a fallback
 
 ## Contributing
 
-PRs welcome. Open an issue for bugs or animation ideas.
+This is a personal, non-commercial fork. For the upstream project, open issues/PRs at [KebeliSamet0/clawd](https://github.com/KebeliSamet0/clawd).
 
 ## License
 
-MIT © [KebeliSamet0](https://github.com/KebeliSamet0)
+Code: MIT © [KebeliSamet0](https://github.com/KebeliSamet0) (upstream), fork changes by [TYTYBU](https://github.com/TYTYBU).
+Artwork: **All Rights Reserved** (see `assets/LICENSE-clawd`) — fan-made, personal, non-commercial use only.
