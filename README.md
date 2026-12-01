@@ -41,6 +41,8 @@
 >
 > **Test controls** — open the tray menu → **Test controls…** for a panel that fires each mood/reaction/transition on demand (and pauses the live watcher) so you can check every animation without waiting on real Claude Code activity. **Restart** in the same menu reloads the app after an update.
 >
+> **Auto-hide when idle** — after 30 minutes with no Claude Code activity the pet tucks itself away (a guard against burn-in / image persistence from a static sprite sitting lit for hours). The next activity brings it back on its own. A manual **Hide** from the tray opts out until you **Show** it again. Tune the window via `AUTO_HIDE_MS` in `main.js`.
+>
 > The artwork remains **All Rights Reserved** (see `assets/LICENSE-clawd`) — fan-made, personal, non-commercial use only.
 
 ---
@@ -66,6 +68,7 @@ npm start
 - **Context & token stats on hover** — hover the pet for the active session's state, context size, and last-turn tokens
 - **Transparent & frameless** — only the character is visible, no window chrome
 - **Menu-bar / tray control** — Show / Hide / Reset position / Test controls / Restart / Quit
+- **Auto-hide when idle** — tucks itself away after 30 min of no Claude Code activity (burn-in guard) and returns on the next activity
 - **Drag to place** — click-drag the pet wherever you want; it stays put
 - **Auto-start at login** — there when you log in
 - **Lightweight** — Electron + vanilla JS, self-animating SVG art (GIF fallback), no heavy framework

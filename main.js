@@ -10,9 +10,15 @@ let watcherCtl = null; // { stop, resync, getStats }
 // While the test panel is driving the pet, we stop forwarding the live watcher so
 // manually-chosen scenarios aren't immediately overwritten on the next tick.
 let testMode = false;
+let autoHideTimer = null;
+let autoHidden = false; // true only when AUTO-hide (not a manual Hide) took it off screen
 
 const WIN_W = 150;
 const WIN_H = 172;
+
+// Hide the pet after this long with no Claude activity, so a static sprite can't
+// sit lit on screen for hours (a guard against OLED burn-in). Activity brings it back.
+const AUTO_HIDE_MS = 30 * 60 * 1000;
 
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 
@@ -55,7 +61,9 @@ function createWindow() {
 
   win.webContents.on('did-finish-load', () => {
     watcherCtl = startWatcher((msg) => {
-      if (!testMode && win && !win.isDestroyed()) win.webContents.send('activity', msg);
+      if (testMode) return; // the test panel is driving the pet
+      updateAutoHide(msg);
+      if (win && !win.isDestroyed()) win.webContents.send('activity', msg);
     });
   });
 
@@ -68,6 +76,48 @@ function resetPosition() {
   if (!win) return;
   const pos = bottomRight();
   win.setPosition(pos.x, pos.y);
+}
+
+// Auto-hide: after AUTO_HIDE_MS of the pet sitting in the 'sleeping' state (no
+// Claude Code activity), tuck it away so a static sprite isn't lit for hours. The
+// next activity brings it back. A manual Hide opts out (autoHidden stays false),
+// so deliberately hidden pets don't pop up again on their own.
+function updateAutoHide(msg) {
+  const idle = msg && msg.type === 'mood' && msg.state === 'sleeping';
+  if (idle) {
+    clearTimeout(autoHideTimer);
+    autoHideTimer = setTimeout(() => {
+      autoHideTimer = null;
+      if (win && !win.isDestroyed() && win.isVisible()) {
+        win.hide();
+        autoHidden = true;
+      }
+    }, AUTO_HIDE_MS);
+    return;
+  }
+  // Any non-sleeping signal means Claude is active again.
+  clearTimeout(autoHideTimer);
+  autoHideTimer = null;
+  if (autoHidden && win && !win.isDestroyed()) {
+    win.show();
+    autoHidden = false;
+  }
+}
+
+function showPet() {
+  const existed = win && !win.isDestroyed();
+  if (existed) win.show();
+  else createWindow();
+  autoHidden = false;
+  // Restart the idle countdown from the real current state.
+  if (existed && watcherCtl) watcherCtl.resync();
+}
+
+function hidePet() {
+  clearTimeout(autoHideTimer);
+  autoHideTimer = null;
+  autoHidden = false; // a manual hide shouldn't auto-reappear on activity
+  if (win && !win.isDestroyed()) win.hide();
 }
 
 // A small developer panel that injects scenarios into the pet window through the
@@ -135,8 +185,8 @@ function createTray() {
       { label: 'Claude Pet', enabled: false },
       { type: 'separator' },
       { label: 'Reset position', click: resetPosition },
-      { label: 'Show', click: () => (win ? win.show() : createWindow()) },
-      { label: 'Hide', click: () => win && win.hide() },
+      { label: 'Show', click: showPet },
+      { label: 'Hide', click: hidePet },
       { type: 'separator' },
       { label: 'Test controls…', click: openTestWindow },
       { type: 'separator' },
