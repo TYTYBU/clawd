@@ -3,6 +3,7 @@ productName: ClaudePet
 directories:
   output: dist
 mac:
+  icon: build/icon.icns
   target:
     - dmg
     - zip

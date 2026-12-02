@@ -1,7 +1,7 @@
 const zlib = require('zlib');
 const { nativeImage } = require('electron');
 
-// Tiny dependency-free PNG encoder so macOS gets a proper tray icon
+// Tiny dependency-free PNG encoder so macOS gets a proper menu-bar icon
 // (the repo ships a Windows .ico, which the mac menu bar won't render well).
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
@@ -28,48 +28,88 @@ function chunk(type, data) {
   return Buffer.concat([len, typeBuf, data, crc]);
 }
 
-function encodePng(size, pixels) {
+function encodePng(w, h, pixels) {
   const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
   const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0);
-  ihdr.writeUInt32BE(size, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 6;
-  const stride = size * 4 + 1;
-  const raw = Buffer.alloc(stride * size);
-  for (let y = 0; y < size; y++) {
-    raw[y * stride] = 0;
-    pixels.copy(raw, y * stride + 1, y * size * 4, (y + 1) * size * 4);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 6; // RGBA
+  const stride = w * 4 + 1;
+  const raw = Buffer.alloc(stride * h);
+  for (let y = 0; y < h; y++) {
+    raw[y * stride] = 0; // no filter
+    pixels.copy(raw, y * stride + 1, y * w * 4, (y + 1) * w * 4);
   }
   const idat = zlib.deflateSync(raw);
   return Buffer.concat([sig, chunk('IHDR', ihdr), chunk('IDAT', idat), chunk('IEND', Buffer.alloc(0))]);
 }
 
-function trayIcon() {
-  const S = 44;
-  const px = Buffer.alloc(S * S * 4);
-  const cx = S / 2 - 0.5;
-  const cy = S / 2 - 0.5;
-  const r = S / 2 - 3;
-  for (let y = 0; y < S; y++) {
-    for (let x = 0; x < S; x++) {
-      const dx = x - cx;
-      const dy = y - cy;
-      const d = Math.sqrt(dx * dx + dy * dy);
-      let R = 0, G = 0, B = 0, A = 0;
-      if (d <= r) {
-        R = 0xd9; G = 0x77; B = 0x57; A = 255; // Claude coral
-        const hi = Math.max(0, 1 - Math.sqrt(dx ** 2 + (dy + r * 0.45) ** 2) / (r * 0.9));
-        R = Math.min(255, R + hi * 34);
-        G = Math.min(255, G + hi * 28);
-        B = Math.min(255, B + hi * 24);
-        if (d > r - 1.2) A = Math.round(255 * Math.max(0, r - d + 1.2));
+// Clawd's shape, in the same unit grid the SVG art uses (idle-look pose):
+// a squat rounded torso, four little legs, two side arms, and two eyes.
+// The eyes are knocked out (transparent) so the silhouette reads on the menu bar.
+const SOLID = [
+  [2, 6, 11, 7], // torso
+  [3, 12, 1, 3], // legs
+  [5, 12, 1, 3],
+  [9, 12, 1, 3],
+  [11, 12, 1, 3],
+  [0, 9, 2, 2], // left arm
+  [13, 9, 2, 2], // right arm
+];
+const EYES = [
+  [4, 8, 1, 2],
+  [10, 8, 1, 2],
+];
+const MIN_X = 0;
+const MIN_Y = 6;
+const ART_W = 15; // 0..15
+const ART_H = 9; // 6..15
+
+// Full-resolution clawd icon as an RGBA PNG. Black where the body is, transparent
+// elsewhere (and at the eyes), so it works as a macOS template image.
+function clawdIconPng() {
+  const SCALE = 8; // px per art unit
+  const PAD = 2; // units of breathing room on each side
+  const W = (ART_W + PAD * 2) * SCALE;
+  const H = (ART_H + PAD * 2) * SCALE;
+  const offX = PAD * SCALE;
+  const offY = PAD * SCALE;
+  const px = Buffer.alloc(W * H * 4); // transparent
+
+  const paint = (rects, a) => {
+    for (const [rx, ry, rw, rh] of rects) {
+      for (let uy = ry; uy < ry + rh; uy++) {
+        for (let ux = rx; ux < rx + rw; ux++) {
+          for (let sy = 0; sy < SCALE; sy++) {
+            for (let sx = 0; sx < SCALE; sx++) {
+              const X = offX + (ux - MIN_X) * SCALE + sx;
+              const Y = offY + (uy - MIN_Y) * SCALE + sy;
+              if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+              const o = (Y * W + X) * 4;
+              px[o] = 0;
+              px[o + 1] = 0;
+              px[o + 2] = 0;
+              px[o + 3] = a;
+            }
+          }
+        }
       }
-      const o = (y * S + x) * 4;
-      px[o] = R; px[o + 1] = G; px[o + 2] = B; px[o + 3] = A;
     }
-  }
-  return nativeImage.createFromBuffer(encodePng(S, px)).resize({ width: 18, height: 18, quality: 'best' });
+  };
+
+  paint(SOLID, 255); // body opaque black
+  paint(EYES, 0); // eyes punched back out
+  return { w: W, h: H, png: encodePng(W, H, px) };
 }
 
-module.exports = { trayIcon };
+function trayIcon() {
+  const { h, png } = clawdIconPng();
+  // Fit to menu-bar height; width follows the aspect ratio. Template image so
+  // macOS tints it (dark on a light bar, light on a dark bar).
+  const img = nativeImage.createFromBuffer(png).resize({ height: 18, quality: 'best' });
+  img.setTemplateImage(true);
+  return img;
+}
+
+module.exports = { trayIcon, clawdIconPng };

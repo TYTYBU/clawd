@@ -43,6 +43,8 @@
 >
 > **Auto-hide when idle** — after 30 minutes with no Claude Code activity the pet tucks itself away (a guard against burn-in / image persistence from a static sprite sitting lit for hours). The next activity brings it back on its own. A manual **Hide** from the tray opts out until you **Show** it again. Tune the window via `AUTO_HIDE_MS` in `main.js`.
 >
+> **Native macOS packaging** — a generated clawd **app icon** (built from the artwork into `build/icon.icns`) and a clawd **menu-bar icon** (a template image that tints to light/dark menu bars, replacing the default). **Open at login** is a tray toggle, **off by default** and remembered between launches. The tray **Show** / **Hide** entries are context-aware — whichever doesn't apply is greyed out.
+>
 > The artwork remains **All Rights Reserved** (see `assets/LICENSE-clawd`) — fan-made, personal, non-commercial use only.
 
 ---
@@ -67,10 +69,11 @@ npm start
 - **Reacts to Claude Code** — watches your sessions and animates to match: thinking, deep thinking, working, idle, sleeping, plus one-shot reactions for new sessions, tool errors, and compaction (see the fork note above)
 - **Context & token stats on hover** — hover the pet for the active session's state, context size, and last-turn tokens
 - **Transparent & frameless** — only the character is visible, no window chrome
-- **Menu-bar / tray control** — Show / Hide / Reset position / Test controls / Restart / Quit
+- **Menu-bar / tray control** — Show / Hide / Reset position / Open at login / Test controls / Restart / Quit; Show and Hide grey out to match whether the pet is currently visible
 - **Auto-hide when idle** — tucks itself away after 30 min of no Claude Code activity (burn-in guard) and returns on the next activity
 - **Drag to place** — click-drag the pet wherever you want; it stays put
-- **Auto-start at login** — there when you log in
+- **Open at login (optional)** — off by default; toggle it from the tray menu, and the choice is remembered
+- **Native macOS icons** — a clawd app icon (Finder / Spotlight) and a light/dark-aware clawd menu-bar icon
 - **Lightweight** — Electron + vanilla JS, self-animating SVG art (GIF fallback), no heavy framework
 
 ## Screenshots & Animations

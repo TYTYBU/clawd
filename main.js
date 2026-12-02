@@ -1,7 +1,27 @@
 const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const { startWatcher } = require('./activity');
 const { trayIcon } = require('./tray-icon');
+
+// Tiny JSON prefs in userData so the "Open at login" choice persists across launches.
+function prefsPath() {
+  return path.join(app.getPath('userData'), 'prefs.json');
+}
+function readPrefs() {
+  try {
+    return JSON.parse(fs.readFileSync(prefsPath(), 'utf8'));
+  } catch {
+    return {};
+  }
+}
+function writePrefs(next) {
+  try {
+    fs.writeFileSync(prefsPath(), JSON.stringify(next, null, 2));
+  } catch {
+    /* non-fatal */
+  }
+}
 
 let win = null;
 let tray = null;
@@ -91,6 +111,7 @@ function updateAutoHide(msg) {
       if (win && !win.isDestroyed() && win.isVisible()) {
         win.hide();
         autoHidden = true;
+        refreshTray();
       }
     }, AUTO_HIDE_MS);
     return;
@@ -101,6 +122,7 @@ function updateAutoHide(msg) {
   if (autoHidden && win && !win.isDestroyed()) {
     win.show();
     autoHidden = false;
+    refreshTray();
   }
 }
 
@@ -111,6 +133,7 @@ function showPet() {
   autoHidden = false;
   // Restart the idle countdown from the real current state.
   if (existed && watcherCtl) watcherCtl.resync();
+  refreshTray();
 }
 
 function hidePet() {
@@ -118,6 +141,20 @@ function hidePet() {
   autoHideTimer = null;
   autoHidden = false; // a manual hide shouldn't auto-reappear on activity
   if (win && !win.isDestroyed()) win.hide();
+  refreshTray();
+}
+
+function isPetVisible() {
+  return !!(win && !win.isDestroyed() && win.isVisible());
+}
+
+function toggleOpenAtLogin(item) {
+  const on = !!item.checked; // Electron flips the checkbox before firing click
+  app.setLoginItemSettings({ openAtLogin: on, name: 'ClaudePet' });
+  const prefs = readPrefs();
+  prefs.openAtLogin = on;
+  writePrefs(prefs);
+  refreshTray();
 }
 
 // A small developer panel that injects scenarios into the pet window through the
@@ -173,6 +210,40 @@ function setupIpc() {
   });
 }
 
+// Rebuilt on every visibility change so Show/Hide reflect the pet's real state:
+// whichever action doesn't apply is greyed out.
+function buildMenu() {
+  const visible = isPetVisible();
+  return Menu.buildFromTemplate([
+    { label: 'Claude Pet', enabled: false },
+    { type: 'separator' },
+    { label: 'Reset position', click: resetPosition, enabled: visible },
+    { label: 'Show', click: showPet, enabled: !visible },
+    { label: 'Hide', click: hidePet, enabled: visible },
+    { type: 'separator' },
+    {
+      label: 'Open at login',
+      type: 'checkbox',
+      checked: app.getLoginItemSettings().openAtLogin,
+      click: toggleOpenAtLogin,
+    },
+    { label: 'Test controls…', click: openTestWindow },
+    { type: 'separator' },
+    {
+      label: 'Restart',
+      click: () => {
+        app.relaunch();
+        app.exit(0);
+      },
+    },
+    { label: 'Quit', click: () => app.quit() },
+  ]);
+}
+
+function refreshTray() {
+  if (tray && !tray.isDestroyed()) tray.setContextMenu(buildMenu());
+}
+
 function createTray() {
   const icon =
     process.platform === 'darwin'
@@ -180,26 +251,7 @@ function createTray() {
       : nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray-icon.ico'));
   tray = new Tray(icon && !icon.isEmpty() ? icon : nativeImage.createEmpty());
   tray.setToolTip('Claude Pet');
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: 'Claude Pet', enabled: false },
-      { type: 'separator' },
-      { label: 'Reset position', click: resetPosition },
-      { label: 'Show', click: showPet },
-      { label: 'Hide', click: hidePet },
-      { type: 'separator' },
-      { label: 'Test controls…', click: openTestWindow },
-      { type: 'separator' },
-      {
-        label: 'Restart',
-        click: () => {
-          app.relaunch();
-          app.exit(0);
-        },
-      },
-      { label: 'Quit', click: () => app.quit() },
-    ])
-  );
+  refreshTray();
 }
 
 app.whenReady().then(() => {
@@ -208,7 +260,10 @@ app.whenReady().then(() => {
   setupIpc();
   createWindow();
   createTray();
-  app.setLoginItemSettings({ openAtLogin: true, name: 'ClaudePet' });
+  // Reconcile the OS login item to the saved preference (default: off). This also
+  // clears any stale "open at login" left by earlier builds that forced it on.
+  app.setLoginItemSettings({ openAtLogin: readPrefs().openAtLogin === true, name: 'ClaudePet' });
+  refreshTray(); // reflect the reconciled login state in the checkbox
   app.on('activate', () => {
     if (!win) createWindow();
   });
