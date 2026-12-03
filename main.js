@@ -80,6 +80,8 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 
   win.webContents.on('did-finish-load', () => {
+    // Start click-through; the renderer turns it on only over the sprite.
+    setPetInteractive(false);
     watcherCtl = startWatcher((msg) => {
       if (testMode) return; // the test panel is driving the pet
       updateAutoHide(msg);
@@ -142,6 +144,18 @@ function hidePet() {
   autoHidden = false; // a manual hide shouldn't auto-reappear on activity
   if (win && !win.isDestroyed()) win.hide();
   refreshTray();
+}
+
+// The pet window is a transparent rectangle larger than the character, so by
+// default we let clicks fall straight through to whatever is behind it. The
+// renderer flips this on only while the cursor is actually over an opaque sprite
+// pixel (see renderer/avatar.js), so dragging and hover still work while the empty
+// margins never block the apps underneath. `forward` keeps mousemove flowing to
+// the renderer while click-through so it can tell when the cursor reaches the pet.
+function setPetInteractive(interactive) {
+  if (!win || win.isDestroyed()) return;
+  if (interactive) win.setIgnoreMouseEvents(false);
+  else win.setIgnoreMouseEvents(true, { forward: true });
 }
 
 function isPetVisible() {
@@ -208,6 +222,8 @@ function setupIpc() {
   ipcMain.on('win:move', (_e, pos) => {
     if (win && !win.isDestroyed() && pos) win.setPosition(Math.round(pos.x), Math.round(pos.y));
   });
+  // Renderer toggles click-through as the cursor enters/leaves the sprite.
+  ipcMain.on('win:interactive', (_e, on) => setPetInteractive(!!on));
 }
 
 // Rebuilt on every visibility change so Show/Hide reflect the pet's real state:

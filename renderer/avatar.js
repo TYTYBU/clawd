@@ -234,6 +234,58 @@ window.addEventListener('mouseup', () => {
   petEl.classList.remove('dragging');
 });
 
+// --- Click-through everywhere except the sprite --------------------------------
+// The window is a transparent rectangle bigger than clawd, so it stays click-
+// through (mouse events reach whatever is behind it) and only becomes interactive
+// while the cursor is over an opaque sprite pixel — so the empty margins never
+// block the apps underneath, but you can still grab, drag and hover the pet.
+// We sample the rendered sprite's alpha; if the SVG can't be read back into a
+// canvas, we fall back to treating the whole 128×128 image box as the pet.
+const HIT_SIZE = 128;
+const hitCanvas = document.createElement('canvas');
+hitCanvas.width = HIT_SIZE;
+hitCanvas.height = HIT_SIZE;
+const hitCtx = hitCanvas.getContext('2d', { willReadFrequently: true });
+let hitAlpha = null; // Uint8ClampedArray of RGBA, or null -> use the bounding box
+
+function refreshHitMap() {
+  try {
+    hitCtx.clearRect(0, 0, HIT_SIZE, HIT_SIZE);
+    hitCtx.drawImage(img, 0, 0, HIT_SIZE, HIT_SIZE);
+    hitAlpha = hitCtx.getImageData(0, 0, HIT_SIZE, HIT_SIZE).data;
+  } catch (_e) {
+    hitAlpha = null; // readback blocked -> fall back to the image rect
+  }
+}
+img.addEventListener('load', refreshHitMap);
+
+function overSprite(clientX, clientY) {
+  const r = img.getBoundingClientRect();
+  if (clientX < r.left || clientX >= r.right || clientY < r.top || clientY >= r.bottom) {
+    return false;
+  }
+  if (!hitAlpha) return true; // no alpha map: the whole image box counts as the pet
+  const sx = Math.floor(((clientX - r.left) / r.width) * HIT_SIZE);
+  const sy = Math.floor(((clientY - r.top) / r.height) * HIT_SIZE);
+  return hitAlpha[(sy * HIT_SIZE + sx) * 4 + 3] > 10; // opaque enough to grab
+}
+
+let interactive = false; // the window boots click-through (main sets ignore+forward)
+function setInteractive(on) {
+  if (on === interactive) return;
+  interactive = on;
+  window.petAPI.setInteractive(on);
+}
+
+// Forwarded moves (while click-through) and normal moves both arrive here.
+window.addEventListener('mousemove', (e) => {
+  setInteractive(dragging || overSprite(e.clientX, e.clientY));
+});
+// Leaving the window entirely returns to click-through (unless mid-drag).
+document.addEventListener('mouseleave', () => {
+  if (!dragging) setInteractive(false);
+});
+
 // --- Hover: show live session stats ---
 let statsTimer = null;
 

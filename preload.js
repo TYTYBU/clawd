@@ -23,6 +23,9 @@ contextBridge.exposeInMainWorld('petAPI', {
   getStats: () => ipcRenderer.invoke('stats:get'),
   // Move the frameless window (manual drag from the renderer).
   moveWindow: (x, y) => ipcRenderer.send('win:move', { x, y }),
+  // Toggle window click-through (true = the pet captures the mouse; false = clicks
+  // pass through to apps behind the transparent window).
+  setInteractive: (on) => ipcRenderer.send('win:interactive', on),
   // Developer test panel: inject scenarios and pause/resume the live watcher.
   test: {
     inject: (msg) => ipcRenderer.send('test:inject', msg),
